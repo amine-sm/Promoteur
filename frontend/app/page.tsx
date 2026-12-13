@@ -10,6 +10,7 @@ import Contact from "@/components/Contact";
 import ScrollProgress from "@/components/ScrollProgress";
 
 import { PROMOTIONS } from "@/lib/promotions";
+import { getPublicPromotions, mediaUrl } from "@/lib/api";
 import { EM } from "@/lib/elmordjane-images";
 
 const NAV = [
@@ -25,7 +26,13 @@ const DOSSIER = [
   { n: "04", tag: "Transparence", t: "Avancement", d: "Un suivi des étapes administratives, architecturales et techniques, de la conception jusqu'à la livraison.", icon: "↗" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const apiPromotions = await getPublicPromotions();
+  const promotions = apiPromotions.length ? apiPromotions.map((p) => {
+    const fallback = PROMOTIONS.find((x) => x.slug === p.slug) || PROMOTIONS[0];
+    const cover = p.cover_image || p.media?.find((m) => m.is_cover)?.image_url || p.media?.[0]?.image_url;
+    return { ...fallback, slug:p.slug, nom:p.name, surtitre:p.surtitle || fallback.surtitre, accroche:p.tagline || fallback.accroche, commune:p.commune || undefined, statut:p.status, image: cover ? { ...fallback.image, src:mediaUrl(cover) } : fallback.image, etapes:p.steps?.length ? p.steps.map((x) => ({t:x.title,d:x.description || "",state:x.state})) : fallback.etapes };
+  }) : PROMOTIONS;
   return (
     <>
       <ScrollProgress />
@@ -72,7 +79,7 @@ export default function Home() {
               <div className="hero__meta-divider" />
               <div className="hero__meta-item">
                 <span>Nos programmes</span>
-                <strong>{PROMOTIONS.length} résidences</strong>
+                <strong>{promotions.length} résidences</strong>
                 <em>Projets immobiliers</em>
               </div>
               <div className="hero__meta-divider" />
@@ -156,12 +163,13 @@ export default function Home() {
             </div>
 
             <div className="promos promos--luxury">
-              {PROMOTIONS.map((p, i) => (
+              {promotions.map((p, i) => (
                 <Reveal key={p.slug} delay={i * 150}>
                   <Link href={`/residences/${p.slug}`} className="promo promo--luxury">
                     <div className="promo__img promo__img--luxury">
                       <Image
                         src={p.image.src}
+                        unoptimized
                         alt={p.image.alt}
                         width={p.image.w}
                         height={p.image.h}
@@ -345,7 +353,7 @@ export default function Home() {
             </div>
 
             <div className="grid grid--2 grid--avancement">
-              {PROMOTIONS.map((p, i) => (
+              {promotions.map((p, i) => (
                 <Reveal key={p.slug} delay={i * 120}>
                   <div className="card card--timeline">
                     <div className="card--timeline__head">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import Header from "@/components/Header";
 import { PROJECT } from "@/lib/data";
+import { apiRequest } from "@/lib/api";
 
 const reveal = {
   hidden: { opacity: 0, y: 28 },
@@ -29,24 +30,30 @@ function MailIcon() {
 export default function ContactPage() {
   const reduceMotion = useReducedMotion();
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", email: "", subject: "Demande d'information", message: "" });
 
   const animate = (delay = 0) => reduceMotion
     ? {}
     : { initial: "hidden", whileInView: "visible", viewport: { once: true, amount: 0.18 }, variants: reveal, transition: { ...transition, delay } };
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body = [
-      `Nom : ${form.name}`,
-      `Téléphone : ${form.phone || "Non renseigné"}`,
-      `E-mail : ${form.email}`,
-      "",
-      form.message,
-    ].join("\n");
-    const href = `mailto:${PROJECT.email}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = href;
-    setSent(true);
+    setSending(true); setError(""); setSent(false);
+    try {
+      await apiRequest("/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          name: form.name, phone: form.phone, email: form.email,
+          subject: form.subject, message: form.message,
+        }),
+      });
+      setSent(true);
+      setForm({ name: "", phone: "", email: "", subject: "Demande d'information", message: "" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible d'envoyer votre demande. Vérifiez la connexion au serveur.");
+    } finally { setSending(false); }
   }
 
   return (
@@ -124,7 +131,7 @@ export default function ContactPage() {
             <div className="contact-form-heading">
               <span className="contact-overline">Écrivez-nous</span>
               <h2>Décrivez-nous<br />votre <em>demande.</em></h2>
-              <p>Remplissez les champs ci-dessous. Votre application de messagerie s’ouvrira avec votre message prêt à être envoyé.</p>
+              <p>Remplissez les champs ci-dessous. Votre demande sera enregistrée directement dans notre base de données.</p>
             </div>
 
             <form className="premium-form" onSubmit={handleSubmit}>
@@ -144,9 +151,10 @@ export default function ContactPage() {
               <label>Votre message <textarea required rows={5} value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} placeholder="Expliquez-nous votre besoin..." /></label>
               <div className="premium-form__bottom">
                 <span>Les champs marqués sont nécessaires.</span>
-                <button type="submit">Envoyer la demande <ArrowUpRight /></button>
+                <button type="submit" disabled={sending}>{sending ? "Envoi en cours…" : "Envoyer la demande"} <ArrowUpRight /></button>
               </div>
-              {sent && <p className="form-feedback" role="status">Votre application e-mail va s’ouvrir. Vous pourrez vérifier puis envoyer votre message.</p>}
+              {sent && <p className="form-feedback" role="status">Votre demande a bien été enregistrée. Notre équipe vous contactera prochainement.</p>}
+              {error && <p className="form-feedback" role="alert" style={{color:"#b42318"}}>{error}</p>}
             </form>
           </motion.div>
         </div>
@@ -234,6 +242,7 @@ export default function ContactPage() {
         .premium-form__bottom>span{font-size:10px;color:#8b8c83}
         .premium-form button{border:0;background:#1b201c;color:#fff;padding:17px 21px;display:inline-flex;align-items:center;gap:28px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .3s,transform .3s}
         .premium-form button:hover{background:#a98752;transform:translateY(-3px)}
+        .premium-form button:disabled{opacity:.6;cursor:wait;transform:none}
         .premium-form button svg,.contact-location__top>a svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
         .form-feedback{font-size:12px;color:#6d754f;line-height:1.6}
         .contact-location{background:#eeece6;padding:105px 0 0}

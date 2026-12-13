@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { motion, MotionConfig } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getPublicPromotion, ApiPromotion } from "@/lib/api";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MotionCard from "@/components/MotionCard";
@@ -130,6 +131,16 @@ function TailwindCard({
 }
 
 export default function Page() {
+  const [livePromotion, setLivePromotion] = useState<ApiPromotion | null>(null);
+  useEffect(() => { getPublicPromotion("elmordjane").then(setLivePromotion); }, []);
+  const liveSteps = livePromotion?.steps?.map((x) => ({ t:x.title, d:x.description || "", state:x.state })) || P.etapes;
+  const liveTypology = (label:string, fallback:any) => {
+    const t = livePromotion?.typologies?.find((x) => x.label.toUpperCase() === label);
+    if (!t) return fallback;
+    let highlights:string[] = [];
+    try { highlights = Array.isArray(t.highlights) ? t.highlights : JSON.parse(t.highlights || "[]"); } catch {}
+    return { surface:t.surface == null ? fallback.surface : Number(t.surface).toFixed(2).replace(".", ","), pieces:t.rooms?.length ? t.rooms.map((r) => [r.room_name, r.surface == null ? "—" : Number(r.surface).toFixed(2).replace(".", ",")]) : fallback.pieces, texte:t.description || fallback.texte, points:highlights.length ? highlights : fallback.points };
+  };
   return (
     <MotionConfig reducedMotion="user">
       <Header links={NAV} backLink />
@@ -146,15 +157,15 @@ export default function Page() {
               transition={{ duration: 0.85, ease: EASE_LUXURY }}
             >
               <div className="elm-hero__meta-top">
-                <p className="eyebrow eyebrow--gold">{P.surtitre}</p>
-                <StatusBadge statut={P.statut} />
+                <p className="eyebrow eyebrow--gold">{livePromotion?.surtitle || P.surtitre}</p>
+                <StatusBadge statut={livePromotion?.status || P.statut} />
               </div>
               <h1>
                 Résidence
                 <br />
                 <em>ELMORDJANE</em>
               </h1>
-              <p className="elm-hero__sub">{P.accroche}</p>
+              <p className="elm-hero__sub">{livePromotion?.tagline || P.accroche}</p>
               <div className="elm-hero__cta">
                 <a
                   href="#logements"
@@ -290,7 +301,7 @@ export default function Page() {
             <MotionCard delay={80} hoverLift={false} className="elm-block">
               <h3 className="elm-subtitle">Avancement du projet</h3>
               <div className="rounded-md border border-[#DDD5C5] bg-[#FFFDF8] p-6 shadow-sm transition-colors duration-300 hover:border-[#C9A24B]/60 sm:p-7">
-                <Timeline etapes={P.etapes} />
+                <Timeline etapes={liveSteps} />
               </div>
             </MotionCard>
           </div>
@@ -454,7 +465,7 @@ export default function Page() {
                 id="f3"
                 label="F3"
                 eyebrow="Typologie"
-                data={F3_EM}
+                data={liveTypology("F3", F3_EM)}
                 plan={EM["f3-plan"]}
                 planAlt="Plan coté original du logement F3 de la Résidence El Mordjane"
                 vue3d={EM["f3-3d"]}
@@ -471,7 +482,7 @@ export default function Page() {
                 id="t4"
                 label="T4"
                 eyebrow="Typologie"
-                data={T4_EM}
+                data={liveTypology("T4", T4_EM)}
                 plan={EM["t4-plan"]}
                 planAlt="Plan coté original du logement T4 de la Résidence El Mordjane"
                 vue3d={EM["t4-3d"]}

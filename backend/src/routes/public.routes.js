@@ -1,0 +1,1 @@
+const r=require('express').Router();const c=require('../controllers/public.controller');r.get('/promotions',c.promotions);r.get('/promotions/:slug',c.promotionBySlug);r.post('/contact',c.contact);r.get('/settings',c.settings);module.exports=r;

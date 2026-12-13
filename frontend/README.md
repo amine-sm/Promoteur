@@ -27,3 +27,18 @@ npm run build && npm start
 Pour modifier un statut ou une étape : `lib/promotions.ts`.
 Pour compléter ELMORDJANE (maître d'ouvrage, adresse, niveaux, livraison) : `lib/data.ts` → `ELMORDJANE`.
 Pour ajouter une résidence : ajouter une entrée dans `lib/promotions.ts` et une page dans `app/residences/<slug>/page.tsx`.
+
+## Connexion au backend MySQL / Express
+
+Le frontend utilise `lib/api.ts` comme client API central. Il ne se connecte **jamais directement à MySQL** : toutes les lectures et écritures passent par le backend Express.
+
+1. Démarrer le backend sur `http://localhost:4000` et vérifier `http://localhost:4000/api/health`.
+2. Copier `.env.example` vers `.env.local`.
+3. Vérifier la valeur : `NEXT_PUBLIC_API_URL=http://localhost:4000/api`.
+4. Installer puis démarrer : `npm install` puis `npm run dev`.
+
+Fonctions connectées : liste des résidences depuis MySQL, statut et étapes depuis l'API, détail public, formulaire de contact enregistré dans `contact_messages`, connexion administrateur JWT, tableau de bord, suivi des messages et téléversement des photos.
+
+Administration : `/admin/login`, puis `/admin`. Le compte administrateur doit être créé côté backend avec le script `scripts/create-admin.js`.
+
+En production, remplacer l'URL locale par l'URL HTTPS du backend dans `.env.local` / les variables d'environnement de l'hébergement. Ne jamais mettre les identifiants MySQL ou `JWT_SECRET` dans le frontend.

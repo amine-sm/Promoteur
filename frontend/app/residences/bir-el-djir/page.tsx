@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { motion, MotionConfig } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { getPublicPromotion, ApiPromotion } from "@/lib/api";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MotionCard from "@/components/MotionCard";
@@ -100,6 +101,16 @@ function FrameCard({
 }
 
 export default function Page() {
+  const [livePromotion, setLivePromotion] = useState<ApiPromotion | null>(null);
+  useEffect(() => { getPublicPromotion("bir-el-djir").then(setLivePromotion); }, []);
+  const liveSteps = livePromotion?.steps?.map((x) => ({ t:x.title, d:x.description || "", state:x.state })) || P.etapes;
+  const liveTypology = (label:string, fallback:any) => {
+    const t = livePromotion?.typologies?.find((x) => x.label.toUpperCase() === label);
+    if (!t) return fallback;
+    let highlights:string[] = [];
+    try { highlights = Array.isArray(t.highlights) ? t.highlights : JSON.parse(t.highlights || "[]"); } catch {}
+    return { surface:t.surface == null ? fallback.surface : Number(t.surface).toFixed(2).replace(".", ","), pieces:t.rooms?.length ? t.rooms.map((r) => [r.room_name, r.surface == null ? "—" : Number(r.surface).toFixed(2).replace(".", ",")]) : fallback.pieces, texte:t.description || fallback.texte, points:highlights.length ? highlights : fallback.points };
+  };
   return (
     <MotionConfig reducedMotion="user">
       <ScrollProgress />
@@ -131,7 +142,7 @@ export default function Page() {
               <span>Catalogue immobilier · Oran, Algérie</span>
             </div>
             <div className="res-hero__status">
-              <StatusBadge statut={P.statut} />
+              <StatusBadge statut={livePromotion?.status || P.statut} />
             </div>
             <h1>
               L&apos;architecture
@@ -325,7 +336,7 @@ export default function Page() {
                 <h3>Avancement du projet</h3>
               </div>
               <div className="rounded-sm border border-[#181b17]/15 bg-[#fffdf8] p-6 sm:p-8 transition-colors duration-300 hover:border-[#c59b56]/70">
-                <Timeline etapes={P.etapes} />
+                <Timeline etapes={liveSteps} />
               </div>
             </MotionCard>
 
@@ -722,7 +733,7 @@ export default function Page() {
                   id="t2"
                   label="T2"
                   eyebrow="Appartement · 55,60 m²"
-                  data={T2}
+                  data={liveTypology("T2", T2)}
                   plan={{ src: "/images/plan-t2.jpg", w: 1000, h: 2760 }}
                   planAlt="Plan du logement T2 de 55,60 m²"
                   vue3d={{ src: "/images/t2-3d.jpg", w: 1400, h: 1045 }}
@@ -737,7 +748,7 @@ export default function Page() {
                   id="f3"
                   label="F3"
                   eyebrow="Appartement · 86,00 m²"
-                  data={F3}
+                  data={liveTypology("F3", F3)}
                   plan={{ src: "/images/plan-f3.jpg", w: 748, h: 2103 }}
                   planAlt="Plan du logement F3 de 86,00 m²"
                   vue3d={{ src: "/images/f3-3d.jpg", w: 1400, h: 1045 }}
